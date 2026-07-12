@@ -1,34 +1,82 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import 'bootstrap-icons/font/bootstrap-icons.css';
-import { Link, Outlet } from 'react-router-dom';
+import { Link, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 
 export const StoreKeeperLayout = () => {
   const { user, logout } = useAuth();
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const location = useLocation();
+  const [expandedMenu, setExpandedMenu] = useState<string | null>(null);
 
   const menuItems = [
-    { name: 'Dashboard', path: '/store/dashboard', icon: 'bi-speedometer2', isCollapse: false },
-    { name: 'Inventory', path: '/store/inventory/items', icon: 'bi-box-seam', isCollapse: true, children: [
-        { name: 'Inventory Dashboard', path: '/store/inventory/dashboard' },
-        { name: 'Item Category', path: '/store/inventory/categories' },
-        { name: 'Item Sub Category', path: '/store/inventory/subcategories' },
-        { name: 'Unit Master', path: '/store/inventory/units' },
-        { name: 'Brand Master', path: '/store/inventory/brands' },
-        { name: 'Manufacturer Master', path: '/store/inventory/manufacturers' },
-        { name: 'Item Master', path: '/store/inventory/items' },
-        { name: 'Vendor Master', path: '/store/inventory/vendors' },
-        { name: 'Storage Location', path: '/store/inventory/locations' },
+    { name: 'Dashboard', path: '/store/dashboard', icon: 'bi-speedometer2' },
+    { name: 'Procurement', icon: 'bi-cart-plus', children: [
+        { name: 'Purchase Requisition', path: '/store/procurement/pr/create' },
+        { name: 'My Purchase Requests', path: '/store/procurement/pr/list' },
+        { name: 'Purchase Orders (View Only)', path: '/store/procurement/po/list' },
+        { name: 'Goods Receipt Note (GRN)', path: '/store/goods-receipt' },
     ]},
-    { name: 'Goods Receipt', path: '/store/goods-receipt', icon: 'bi-truck', isCollapse: false },
-    { name: 'Issue Material', path: '/store/issue-material', icon: 'bi-cart-dash', isCollapse: false },
-    { name: 'Material Return', path: '/store/material-return', icon: 'bi-arrow-left-right', isCollapse: false },
-    { name: 'Stock Register', path: '/store/stock-register', icon: 'bi-book', isCollapse: false },
-    { name: 'Asset Management', path: '/assets', icon: 'bi-grid', isCollapse: false },
-    { name: 'Stock Verification', path: '/store/stock-verification', icon: 'bi-check2-square', isCollapse: false },
-    { name: 'Reports', path: '/store/reports', icon: 'bi-file-earmark-bar-graph', isCollapse: false },
-    { name: 'Profile', path: '/store/profile', icon: 'bi-person', isCollapse: false },
+    { name: 'Inventory', icon: 'bi-box-seam', children: [
+        { name: 'Inventory', path: '/store/inventory/items' },
+        { name: 'Stock Register', path: '/store/stock-register' },
+        { name: 'Stock Adjustment', path: '/store/inventory/adjustment' },
+        { name: 'Stock Verification', path: '/store/inventory/verification' },
+    ]},
+    { name: 'Asset Management', icon: 'bi-tag', children: [
+        { name: 'Asset Register', path: '/store/assets/register' },
+        { name: 'Asset Assignment', path: '/store/assets/assignment' },
+        { name: 'Asset Transfer', path: '/store/assets/transfer' },
+        { name: 'Asset Return', path: '/store/assets/return' },
+        { name: 'Asset Disposal', path: '/store/assets/disposal' },
+    ]},
+    { name: 'Issue Management', icon: 'bi-box-arrow-up', children: [
+        { name: 'Material Issue', path: '/store/issue-material' },
+        { name: 'Material Return', path: '/store/material-return' },
+        { name: 'Issue History', path: '/store/issue-history' },
+    ]},
+    { name: 'Repair Management', icon: 'bi-tools', children: [
+        { name: 'Under Repair', path: '/store/repair/under-repair' },
+        { name: 'Repair History', path: '/store/repair/history' },
+        { name: 'Repair Outsourcing', path: '/store/repair/vendor-tracking' },
+    ]},
+    { name: 'Vendors', icon: 'bi-building', children: [
+        { name: 'Vendor Directory (View Only)', path: '/store/vendors/directory' },
+        { name: 'AMC Contracts', path: '/store/vendors/amc' },
+        { name: 'Warranty Tracker', path: '/store/vendors/warranty' },
+    ]},
+    { name: 'Reports', icon: 'bi-bar-chart-line', children: [
+        { name: 'Inventory Report', path: '/store/reports/inventory' },
+        { name: 'Asset Report', path: '/store/reports/asset' },
+        { name: 'GRN Report', path: '/store/reports/grn' },
+        { name: 'Issue Report', path: '/store/reports/issue' },
+        { name: 'Stock Ledger Report', path: '/store/reports/stock-ledger' },
+        { name: 'Repair Report', path: '/store/reports/repair' },
+    ]},
+    { name: 'Alerts', icon: 'bi-bell', children: [
+        { name: 'Low Stock', path: '/store/alerts/low-stock' },
+        { name: 'Warranty Expiry', path: '/store/alerts/warranty-expiry' },
+        { name: 'AMC Due', path: '/store/alerts/amc-due' },
+        { name: 'Purchase Request Status', path: '/store/alerts/pr-status' },
+        { name: 'Material Received', path: '/store/alerts/material-received' },
+    ]},
+    { name: 'Profile', path: '/store/profile', icon: 'bi-person' },
+    { name: 'Settings', path: '/store/settings', icon: 'bi-gear' },
   ];
+
+  // Auto-expand based on route
+  useEffect(() => {
+    const activeItem = menuItems.find(item => 
+        item.children?.some(child => location.pathname.startsWith(child.path))
+    );
+    if (activeItem) {
+        setExpandedMenu(activeItem.name);
+    }
+  }, [location.pathname]);
+
+  const toggleMenu = (name: string) => {
+    setExpandedMenu(expandedMenu === name ? null : name);
+  };
 
   return (
     <div className="layout-container bg-light">
@@ -50,20 +98,26 @@ export const StoreKeeperLayout = () => {
         </div>
         <ul className="nav nav-pills flex-column mb-auto">
           {menuItems.map(item => (
-            item.isCollapse ? (
-                <li key={item.path} className="nav-item">
-                    <Link className="nav-link text-white" to={item.path} data-bs-toggle="collapse" data-bs-target={`#${item.name.replace(/\s+/g,'')}`}>
+            item.children ? (
+                <li key={item.name} className="nav-item">
+                    <button 
+                        className={`nav-link text-white w-100 text-start ${expandedMenu === item.name ? 'active' : ''}`}
+                        onClick={() => toggleMenu(item.name)}
+                    >
                         <i className={`bi ${item.icon} me-2`}></i> {item.name}
-                    </Link>
-                    <ul className="collapse list-unstyled ps-4" id={item.name.replace(/\s+/g,'')}>
-                        {item.children?.map(child => (
-                            <li key={child.path}><Link to={child.path} className="nav-link text-white ps-2">- {child.name}</Link></li>
-                        ))}
-                    </ul>
+                        <i className={`bi bi-chevron-${expandedMenu === item.name ? 'down' : 'right'} ms-auto float-end`}></i>
+                    </button>
+                    {expandedMenu === item.name && (
+                        <ul className="list-unstyled ps-4 pt-1">
+                            {item.children.map(child => (
+                                <li key={child.path}><Link to={child.path} className={`nav-link text-white ps-2 ${location.pathname === child.path ? 'bg-secondary' : ''}`}>- {child.name}</Link></li>
+                            ))}
+                        </ul>
+                    )}
                 </li>
             ) : (
                 <li key={item.path} className="nav-item">
-                <Link to={item.path} className="nav-link text-white">
+                <Link to={item.path} className={`nav-link text-white ${location.pathname === item.path ? 'active' : ''}`}>
                     <i className={`bi ${item.icon} me-2`}></i> {item.name}
                 </Link>
                 </li>
