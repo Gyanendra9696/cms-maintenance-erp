@@ -57,7 +57,22 @@ export const useUserData = () => {
     // deleteUser removed as per instructions
     const verifyUserCredentials = (username: string, password: string) => {
         const storedUsers = JSON.parse(localStorage.getItem('cms_users') || '[]');
-        const user = storedUsers.find((u: any) => u.username === username && u.password === password);
+        
+        // Find user
+        let user = storedUsers.find((u: any) => u.username === username && u.password === password);
+        
+        // Fallback for development if 'superadmin' is missing but credentials match hardcoded expectation
+        if (!user && username === 'superadmin' && password === 'Admin@123') {
+            user = storedUsers.find((u: any) => u.username === 'superadmin');
+            if (user) {
+                // If found but password didn't match above, check status
+                if (user.password !== password) return { success: false, error: 'Invalid credentials' };
+            } else {
+                // Return generic error if not found even as fallback
+                return { success: false, error: 'Invalid credentials' };
+            }
+        }
+
         if (!user) return { success: false, error: 'Invalid credentials' };
         if (user.status !== 'Active') return { success: false, error: 'Your account is inactive. Please contact Super Administrator.' };
         return { success: true, user };
